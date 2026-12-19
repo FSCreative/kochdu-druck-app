@@ -57,6 +57,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Kiosk.applyIntent(this, intent)
         Kiosk.start(this)
+        // WLAN wach halten, solange die Küche offen ist (siehe WifiKeeper.kt)
+        WifiKeeper.start(this)
 
         // Verbindung zum eingebauten Sunmi-Drucker aufbauen
         try {
@@ -113,6 +115,7 @@ class MainActivity : AppCompatActivity() {
             "<div style='font-size:64px'>📡</div><h1 style='font-size:30px'>Keine Internetverbindung</h1>" +
             "<p style='font-size:20px'>Das Gerät erreicht kochdu gerade nicht – es kommen keine Bestellungen an.<br>Bitte WLAN bzw. Router prüfen.</p>" +
             "<p style='font-size:16px;color:#9a3412'>Neuer Versuch automatisch alle 10 Sekunden …</p>" +
+            "<p style='font-size:18px;font-weight:bold'>" + android.text.TextUtils.htmlEncode(WifiKeeper.status(this)) + "</p>" +
             "<p style='font-size:12px;color:#c2410c'>" + android.text.TextUtils.htmlEncode(reason) + "</p></body></html>"
         web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
         ui.removeCallbacks(retry)
@@ -122,6 +125,12 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         Updater.check(this)
+    }
+
+    override fun onDestroy() {
+        // Im Kiosk-Modus hält der Dienst das WLAN weiter wach
+        if (!Kiosk.enabled(this)) WifiKeeper.stop(this)
+        super.onDestroy()
     }
 
     override fun onBackPressed() {
